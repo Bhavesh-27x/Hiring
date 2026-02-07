@@ -62,6 +62,27 @@ export const SKILLS_BY_ROLE: Record<JobRole, string[]> = {
   ],
 };
 
+/* ─── Utilities ─── */
+
+export function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+export function selectRandom<T>(pool: T[], count: number): T[] {
+  return shuffleArray(pool).slice(0, Math.min(count, pool.length));
+}
+
+export function getShuffledSkills(role: JobRole): string[] {
+  return shuffleArray(SKILLS_BY_ROLE[role]);
+}
+
+/* ─── Technical Questions ─── */
+
 export interface TechQuestion {
   id: string;
   question: string;
@@ -70,7 +91,7 @@ export interface TechQuestion {
   correctAnswer: string;
 }
 
-export const TECH_QUESTIONS: Record<JobRole, TechQuestion[]> = {
+export const TECH_QUESTION_POOL: Record<JobRole, TechQuestion[]> = {
   "frontend-html": [
     {
       id: "fh1",
@@ -116,6 +137,49 @@ export const TECH_QUESTIONS: Record<JobRole, TechQuestion[]> = {
       ],
       correctAnswer: "Prevents the default browser action for the event",
     },
+    {
+      id: "fh6",
+      question: "What is the purpose of the 'alt' attribute on <img> tags?",
+      type: "mcq",
+      options: [
+        "Adds a tooltip on hover",
+        "Provides alternative text for screen readers and when the image fails to load",
+        "Sets the image caption",
+        "Defines the image source fallback",
+      ],
+      correctAnswer: "Provides alternative text for screen readers and when the image fails to load",
+    },
+    {
+      id: "fh7",
+      question: "What does 'box-sizing: border-box' do in CSS?",
+      type: "short",
+      correctAnswer: "padding border width",
+    },
+    {
+      id: "fh8",
+      question: "Which HTTP status code indicates a resource was not found?",
+      type: "mcq",
+      options: ["200", "301", "404", "500"],
+      correctAnswer: "404",
+    },
+    {
+      id: "fh9",
+      question: "What is the purpose of localStorage in web applications?",
+      type: "mcq",
+      options: [
+        "To store data on the server",
+        "To store key-value pairs persistently in the browser",
+        "To cache images and scripts",
+        "To manage user sessions on the server",
+      ],
+      correctAnswer: "To store key-value pairs persistently in the browser",
+    },
+    {
+      id: "fh10",
+      question: "What is event delegation in JavaScript?",
+      type: "short",
+      correctAnswer: "parent listener",
+    },
   ],
   "frontend-react": [
     {
@@ -156,6 +220,49 @@ export const TECH_QUESTIONS: Record<JobRole, TechQuestion[]> = {
       type: "mcq",
       options: ["Using state", "Using props", "Using context only", "Using refs"],
       correctAnswer: "Using props",
+    },
+    {
+      id: "fr6",
+      question: "What is the purpose of React.Fragment?",
+      type: "mcq",
+      options: [
+        "To add styling to components",
+        "To group elements without adding an extra DOM node",
+        "To create a new component",
+        "To handle errors in components",
+      ],
+      correctAnswer: "To group elements without adding an extra DOM node",
+    },
+    {
+      id: "fr7",
+      question: "What is the difference between controlled and uncontrolled components?",
+      type: "short",
+      correctAnswer: "state controlled",
+    },
+    {
+      id: "fr8",
+      question: "Which hook is used to access context values in a component?",
+      type: "mcq",
+      options: ["useRef", "useContext", "useReducer", "useLayoutEffect"],
+      correctAnswer: "useContext",
+    },
+    {
+      id: "fr9",
+      question: "What does React.memo do?",
+      type: "mcq",
+      options: [
+        "Memoizes a function",
+        "Prevents unnecessary re-renders by memoizing the component",
+        "Stores data in localStorage",
+        "Creates a new ref object",
+      ],
+      correctAnswer: "Prevents unnecessary re-renders by memoizing the component",
+    },
+    {
+      id: "fr10",
+      question: "What is prop drilling and how can you avoid it?",
+      type: "short",
+      correctAnswer: "context provider",
     },
   ],
   "backend-python": [
@@ -202,6 +309,49 @@ export const TECH_QUESTIONS: Record<JobRole, TechQuestion[]> = {
       type: "mcq",
       options: ["GET", "POST", "PUT", "DELETE"],
       correctAnswer: "PUT",
+    },
+    {
+      id: "bp6",
+      question: "What is the difference between a shallow copy and a deep copy?",
+      type: "short",
+      correctAnswer: "nested references",
+    },
+    {
+      id: "bp7",
+      question: "What is a virtual environment in Python?",
+      type: "mcq",
+      options: [
+        "A cloud-based development environment",
+        "An isolated environment for managing project-specific dependencies",
+        "A Docker container for Python",
+        "A testing sandbox",
+      ],
+      correctAnswer: "An isolated environment for managing project-specific dependencies",
+    },
+    {
+      id: "bp8",
+      question: "Which HTTP status code indicates successful resource creation?",
+      type: "mcq",
+      options: ["200", "201", "204", "301"],
+      correctAnswer: "201",
+    },
+    {
+      id: "bp9",
+      question: "What is the Global Interpreter Lock (GIL) in Python?",
+      type: "mcq",
+      options: [
+        "A security feature for encryption",
+        "A mutex that allows only one thread to execute Python bytecode at a time",
+        "A package management tool",
+        "A database locking mechanism",
+      ],
+      correctAnswer: "A mutex that allows only one thread to execute Python bytecode at a time",
+    },
+    {
+      id: "bp10",
+      question: "What is the purpose of __init__.py in Python packages?",
+      type: "short",
+      correctAnswer: "package initializer",
     },
   ],
   "backend-node": [
@@ -254,38 +404,118 @@ export const TECH_QUESTIONS: Record<JobRole, TechQuestion[]> = {
       ],
       correctAnswer: "Uses encrypted tokens sent with each request",
     },
+    {
+      id: "bn6",
+      question: "What is the difference between require() and import in Node.js?",
+      type: "short",
+      correctAnswer: "commonjs esmodule",
+    },
+    {
+      id: "bn7",
+      question: "Which database is commonly used with Node.js for document storage?",
+      type: "mcq",
+      options: ["MySQL", "PostgreSQL", "MongoDB", "SQLite"],
+      correctAnswer: "MongoDB",
+    },
+    {
+      id: "bn8",
+      question: "What is the purpose of process.env in Node.js?",
+      type: "mcq",
+      options: [
+        "To access command-line arguments",
+        "To access environment variables",
+        "To manage file system paths",
+        "To control the event loop",
+      ],
+      correctAnswer: "To access environment variables",
+    },
+    {
+      id: "bn9",
+      question: "What is callback hell and how do you avoid it?",
+      type: "short",
+      correctAnswer: "promises async await",
+    },
+    {
+      id: "bn10",
+      question: "What does the 'next()' function do in Express middleware?",
+      type: "mcq",
+      options: [
+        "Sends a response to the client",
+        "Passes control to the next middleware function",
+        "Restarts the server",
+        "Closes the database connection",
+      ],
+      correctAnswer: "Passes control to the next middleware function",
+    },
   ],
 };
+
+export function getSessionTechQuestions(role: JobRole, count: number = 5): TechQuestion[] {
+  return selectRandom(TECH_QUESTION_POOL[role], count);
+}
+
+export function getTechQuestionsByIds(role: JobRole, ids: string[]): TechQuestion[] {
+  return ids
+    .map((id) => TECH_QUESTION_POOL[role].find((q) => q.id === id))
+    .filter((q): q is TechQuestion => q !== undefined);
+}
+
+/* ─── Scenario Questions ─── */
 
 export interface ScenarioQuestion {
   id: string;
   question: string;
-  keywords: string[];
 }
 
-export const SCENARIO_QUESTIONS: ScenarioQuestion[] = [
+export const SCENARIO_QUESTION_POOL: ScenarioQuestion[] = [
   {
     id: "s1",
     question:
       "Your teammate consistently misses deadlines on a shared project. How would you handle this situation?",
-    keywords: ["communication", "teamwork", "responsibility", "planning", "collaboration", "support", "discuss", "understand", "help"],
   },
   {
     id: "s2",
     question:
       "A critical bug is discovered just 2 hours before a production deployment. What steps would you take?",
-    keywords: ["problem-solving", "ownership", "responsibility", "planning", "communication", "prioritize", "debug", "team", "escalate"],
   },
   {
     id: "s3",
     question:
       "You disagree with a technical decision made by a senior engineer. How do you approach this?",
-    keywords: ["communication", "collaboration", "respect", "teamwork", "reasoning", "data", "evidence", "discuss", "constructive"],
   },
   {
     id: "s4",
     question:
       "You're asked to learn a completely new technology in a week for a project. How do you proceed?",
-    keywords: ["planning", "ownership", "problem-solving", "learning", "resourceful", "documentation", "practice", "organize", "focus"],
+  },
+  {
+    id: "s5",
+    question:
+      "You receive conflicting requirements from two stakeholders. How would you resolve this?",
+  },
+  {
+    id: "s6",
+    question:
+      "A new team member is struggling to onboard and is falling behind. What would you do to help?",
+  },
+  {
+    id: "s7",
+    question:
+      "You realize you introduced a bug that went to production undetected for a week. How do you handle this?",
+  },
+  {
+    id: "s8",
+    question:
+      "You're overloaded with tasks and can't meet all deadlines. How do you manage the situation?",
   },
 ];
+
+export function getSessionScenarioQuestions(count: number = 3): ScenarioQuestion[] {
+  return selectRandom(SCENARIO_QUESTION_POOL, count);
+}
+
+export function getScenarioQuestionsByIds(ids: string[]): ScenarioQuestion[] {
+  return ids
+    .map((id) => SCENARIO_QUESTION_POOL.find((q) => q.id === id))
+    .filter((q): q is ScenarioQuestion => q !== undefined);
+}

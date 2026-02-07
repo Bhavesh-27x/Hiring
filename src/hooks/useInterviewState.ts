@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import type { JobRole } from "@/lib/questions";
+import type { ResponseLevel } from "@/lib/evaluation";
 
 const STORAGE_KEY = "rubix-interview";
 
@@ -19,9 +20,12 @@ export interface InterviewState {
   round3Passed: boolean;
   round3Score: number;
   round3MaxScore: number;
-  round3KeywordsFound: string[];
-  round3KeywordsMissed: string[];
+  round3ResponseLevel: ResponseLevel | "";
+  round3NegativesDetected: boolean;
   completed: boolean;
+  // Dynamic question selection per session
+  selectedTechQuestionIds: string[];
+  selectedScenarioQuestionIds: string[];
 }
 
 const defaultState: InterviewState = {
@@ -40,9 +44,11 @@ const defaultState: InterviewState = {
   round3Passed: false,
   round3Score: 0,
   round3MaxScore: 0,
-  round3KeywordsFound: [],
-  round3KeywordsMissed: [],
+  round3ResponseLevel: "",
+  round3NegativesDetected: false,
   completed: false,
+  selectedTechQuestionIds: [],
+  selectedScenarioQuestionIds: [],
 };
 
 function loadState(): InterviewState {

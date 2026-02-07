@@ -45,40 +45,100 @@ export function evaluateTechnical(
   return { passed: score >= 3, score, total: questions.length, details };
 }
 
+/* ─── Phrase-Based Scenario Evaluation ─── */
+
+const POSITIVE_PHRASES = [
+  "work with my team",
+  "communicate clearly",
+  "collaborate with others",
+  "discuss with my team",
+  "take responsibility",
+  "take ownership",
+  "help my teammate",
+  "resolve the issue",
+  "plan before acting",
+  "coordinate with stakeholders",
+  "analyze the problem first",
+  "support the team",
+  "work together",
+  "open communication",
+  "reach out",
+  "find a solution",
+  "understand the situation",
+  "prioritize the task",
+  "stay calm",
+  "escalate if needed",
+  "document the issue",
+  "learn from mistakes",
+  "ask for feedback",
+  "set clear expectations",
+];
+
+const NEGATIVE_PHRASES = [
+  "hate teamwork",
+  "ignore the problem",
+  "blame others",
+  "avoid responsibility",
+  "refuse to help",
+  "not my job",
+  "leave it unresolved",
+  "panic or quit",
+  "give up",
+  "don't care",
+  "walk away",
+];
+
+export type ResponseLevel = "strong" | "average" | "weak";
+
+export interface ScenarioEvalResult {
+  score: number;
+  maxScore: number;
+  responseLevel: ResponseLevel;
+  negativesDetected: boolean;
+}
+
 export function evaluateScenarios(
   questions: ScenarioQuestion[],
   answers: Record<string, string>
-): {
-  score: number;
-  maxScore: number;
-  keywordsFound: string[];
-  keywordsMissed: string[];
-} {
-  const allKeywords = new Set<string>();
-  const foundKeywords = new Set<string>();
+): ScenarioEvalResult {
+  let totalScore = 0;
+  let negativesDetected = false;
 
   questions.forEach((q) => {
-    q.keywords.forEach((kw) => allKeywords.add(kw));
     const answer = (answers[q.id] || "").toLowerCase();
-    q.keywords.forEach((kw) => {
-      if (answer.includes(kw.toLowerCase())) {
-        foundKeywords.add(kw);
+
+    // Check for negative phrases — blocks positive scoring for this answer
+    const hasNegative = NEGATIVE_PHRASES.some((phrase) => answer.includes(phrase));
+    if (hasNegative) {
+      negativesDetected = true;
+      totalScore = Math.max(0, totalScore - 1);
+      return;
+    }
+
+    // Count unique positive phrase matches for this answer
+    POSITIVE_PHRASES.forEach((phrase) => {
+      if (answer.includes(phrase)) {
+        totalScore += 1;
       }
     });
   });
 
-  const keywordsFound = Array.from(foundKeywords);
-  const keywordsMissed = Array.from(allKeywords).filter(
-    (kw) => !foundKeywords.has(kw)
-  );
+  // Extra penalty if negatives were detected
+  if (negativesDetected) {
+    totalScore = Math.max(0, totalScore - 1);
+  }
 
-  return {
-    score: keywordsFound.length,
-    maxScore: allKeywords.size,
-    keywordsFound,
-    keywordsMissed,
-  };
+  const maxScore = POSITIVE_PHRASES.length;
+
+  let responseLevel: ResponseLevel;
+  if (totalScore >= 4) responseLevel = "strong";
+  else if (totalScore >= 2) responseLevel = "average";
+  else responseLevel = "weak";
+
+  return { score: totalScore, maxScore, responseLevel, negativesDetected };
 }
+
+/* ─── Final Decision ─── */
 
 export type FinalDecision = "Strong Hire" | "Hire" | "Weak Hire" | "Reject";
 
@@ -95,11 +155,21 @@ export interface FinalResult {
 export function calculateFinalDecision(
   round1: { score: number; total: number },
   round2: { score: number; total: number },
-  round3: { score: number; maxScore: number; keywordsFound: string[]; keywordsMissed: string[] }
+  round3: { score: number; responseLevel: ResponseLevel; negativesDetected: boolean }
 ): FinalResult {
   const r1Pct = (round1.score / round1.total) * 100;
   const r2Pct = (round2.score / round2.total) * 100;
-  const r3Pct = (round3.score / round3.maxScore) * 100;
+
+  // Map response level to percentage for weighted scoring
+  let r3Pct: number;
+  if (round3.responseLevel === "strong") r3Pct = 85;
+  else if (round3.responseLevel === "average") r3Pct = 55;
+  else r3Pct = 20;
+
+  // Extra penalty if negative language was detected
+  if (round3.negativesDetected) {
+    r3Pct = Math.max(0, r3Pct - 15);
+  }
 
   const overall = r1Pct * 0.2 + r2Pct * 0.4 + r3Pct * 0.4;
 
@@ -119,14 +189,17 @@ export function calculateFinalDecision(
   else if (r2Pct >= 60) strengths.push("Solid technical foundation");
   else improvements.push("Deepen technical understanding of core concepts");
 
-  if (round3.keywordsFound.length >= 6) strengths.push("Outstanding communication and problem-solving mindset");
-  else if (round3.keywordsFound.length >= 3) strengths.push("Good soft skills demonstrated");
-  else improvements.push("Work on articulating problem-solving approaches with more detail");
+  if (round3.responseLevel === "strong") {
+    strengths.push("Outstanding collaboration, communication, and problem-solving intent");
+  } else if (round3.responseLevel === "average") {
+    strengths.push("Reasonable soft skills demonstrated");
+    improvements.push("Strengthen responses with more specific collaborative language");
+  } else {
+    improvements.push("Work on articulating collaboration, communication, and problem-solving approaches");
+  }
 
-  if (round3.keywordsMissed.length > 0) {
-    improvements.push(
-      `Incorporate more of: ${round3.keywordsMissed.slice(0, 4).join(", ")}`
-    );
+  if (round3.negativesDetected) {
+    improvements.push("Avoid language that signals avoidance of responsibility or teamwork");
   }
 
   return {

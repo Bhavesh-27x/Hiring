@@ -1,11 +1,11 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, ChevronDown, CheckCircle2, XCircle, Upload } from "lucide-react";
+import { User, ChevronDown, CheckCircle2, XCircle, Upload, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ProgressBar from "@/components/ProgressBar";
 import CredentialBox from "@/components/CredentialBox";
 import { useInterviewState } from "@/hooks/useInterviewState";
-import { JOB_ROLES, SKILLS_BY_ROLE, type JobRole } from "@/lib/questions";
+import { JOB_ROLES, getShuffledSkills, type JobRole } from "@/lib/questions";
 import { evaluateScreening, generateCredential } from "@/lib/evaluation";
 
 const Round1 = () => {
@@ -22,7 +22,10 @@ const Round1 = () => {
     state.round1Passed ? { passed: true, score: state.round1Score, total: 10 } : null
   );
 
-  const skills = useMemo(() => (jobRole ? SKILLS_BY_ROLE[jobRole] : []), [jobRole]);
+  // Shuffle skills per role selection (stable within the same role)
+  const skills = useMemo(() => (jobRole ? getShuffledSkills(jobRole) : []), [jobRole]);
+
+  const nameValid = name.trim().length > 0;
 
   const handleSkillToggle = (skill: string) => {
     setSelectedSkills((prev) =>
@@ -40,7 +43,7 @@ const Round1 = () => {
   };
 
   const handleSubmit = () => {
-    if (!name.trim() || !experience || !jobRole) return;
+    if (!nameValid || !experience || !jobRole) return;
 
     const evalResult = evaluateScreening(selectedSkills);
     setResult(evalResult);
@@ -71,7 +74,7 @@ const Round1 = () => {
     }
   };
 
-  const canSubmit = name.trim() && experience && jobRole && !submitted;
+  const canSubmit = nameValid && experience && jobRole && !submitted;
 
   return (
     <div className="min-h-screen bg-background">
@@ -137,7 +140,7 @@ const Round1 = () => {
               <h3 className="mb-4 font-display text-base font-semibold text-foreground">Basic Information</h3>
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Full Name</label>
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">Full Name <span className="text-destructive">*</span></label>
                   <input
                     type="text"
                     value={name}
@@ -146,6 +149,12 @@ const Round1 = () => {
                     disabled={submitted}
                     className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
                   />
+                  {!nameValid && name.length === 0 && !submitted && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-warning">
+                      <AlertCircle className="h-3 w-3" />
+                      Name is required to proceed
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -155,7 +164,7 @@ const Round1 = () => {
                       <select
                         value={experience}
                         onChange={(e) => setExperience(e.target.value)}
-                        disabled={submitted}
+                        disabled={submitted || !nameValid}
                         className="w-full appearance-none rounded-lg border border-input bg-background px-4 py-2.5 pr-10 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
                       >
                         <option value="">Select experience</option>
@@ -175,7 +184,7 @@ const Round1 = () => {
                           setJobRole(e.target.value as JobRole);
                           setSelectedSkills([]);
                         }}
-                        disabled={submitted}
+                        disabled={submitted || !nameValid}
                         className="w-full appearance-none rounded-lg border border-input bg-background px-4 py-2.5 pr-10 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
                       >
                         <option value="">Select job role</option>
@@ -192,8 +201,8 @@ const Round1 = () => {
               </div>
             </div>
 
-            {/* Skills */}
-            {jobRole && skills.length > 0 && (
+            {/* Skills - only visible when name is entered */}
+            {nameValid && jobRole && skills.length > 0 && (
               <div className="rubix-card p-6 animate-scale-up">
                 <h3 className="mb-1 font-display text-base font-semibold text-foreground">Skills Assessment</h3>
                 <p className="mb-4 text-xs text-muted-foreground">Select at least 5 skills you're proficient in</p>
