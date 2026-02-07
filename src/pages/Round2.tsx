@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { Lock, CheckCircle2, XCircle, AlertCircle, Shuffle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ProgressBar from "@/components/ProgressBar";
 import CredentialBox from "@/components/CredentialBox";
 import { useInterviewState } from "@/hooks/useInterviewState";
-import { TECH_QUESTIONS, type JobRole } from "@/lib/questions";
+import {
+  getSessionTechQuestions,
+  getTechQuestionsByIds,
+  type JobRole,
+  type TechQuestion,
+} from "@/lib/questions";
 import { evaluateTechnical, generateCredential } from "@/lib/evaluation";
 
 const Round2 = () => {
@@ -28,12 +33,28 @@ const Round2 = () => {
       : null
   );
 
-  const questions = state.jobRole ? TECH_QUESTIONS[state.jobRole as JobRole] : [];
+  // Load or generate session questions
+  const [sessionQuestions] = useState<TechQuestion[]>(() => {
+    if (state.selectedTechQuestionIds.length > 0 && state.jobRole) {
+      return getTechQuestionsByIds(state.jobRole as JobRole, state.selectedTechQuestionIds);
+    }
+    return [];
+  });
+
+  const [questions, setQuestions] = useState<TechQuestion[]>(sessionQuestions);
 
   const handleUnlock = () => {
     if (credentialInput.trim() === state.round2Credential) {
       setUnlocked(true);
       setCredentialError(false);
+
+      // Select dynamic questions if not already selected
+      if (state.selectedTechQuestionIds.length === 0 && state.jobRole) {
+        const selected = getSessionTechQuestions(state.jobRole as JobRole, 5);
+        const ids = selected.map((q) => q.id);
+        update({ selectedTechQuestionIds: ids });
+        setQuestions(selected);
+      }
     } else {
       setCredentialError(true);
     }
@@ -132,6 +153,12 @@ const Round2 = () => {
           </div>
         ) : (
           <div className="mx-auto max-w-3xl space-y-6">
+            {/* Dynamic generation note */}
+            <div className="flex items-center gap-2 rounded-lg bg-accent/5 border border-accent/10 px-4 py-2.5 text-xs text-muted-foreground">
+              <Shuffle className="h-3.5 w-3.5 text-accent" />
+              Each interview is dynamically generated to ensure fairness.
+            </div>
+
             {questions.map((q, idx) => (
               <div key={q.id} className="rubix-card p-6 animate-slide-up" style={{ animationDelay: `${idx * 80}ms` }}>
                 <div className="mb-4 flex items-start gap-3">

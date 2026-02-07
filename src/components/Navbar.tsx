@@ -1,11 +1,12 @@
-import { Link, useLocation } from "react-router-dom";
-import { Lock, Menu, X } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Lock, Menu, X, HelpCircle } from "lucide-react";
 import { useInterviewState } from "@/hooks/useInterviewState";
 import { useState } from "react";
 
 const Navbar = () => {
   const { state } = useInterviewState();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const rounds = [
@@ -15,6 +16,16 @@ const Navbar = () => {
   ];
 
   const isActive = (path: string) => location.pathname === path;
+
+  const handleFaqClick = () => {
+    setMobileOpen(false);
+    if (location.pathname === "/") {
+      document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate("/");
+      setTimeout(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" }), 150);
+    }
+  };
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-lg">
@@ -58,8 +69,12 @@ const Navbar = () => {
               Hi, <span className="font-medium text-foreground">{state.candidateName}</span>
             </span>
           )}
-          <button className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary">
-            Login
+          <button
+            onClick={handleFaqClick}
+            className="flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+          >
+            <HelpCircle className="h-4 w-4" />
+            FAQ's
           </button>
         </div>
 
@@ -91,6 +106,13 @@ const Navbar = () => {
               {r.locked && <Lock className="h-3 w-3" />}
             </Link>
           ))}
+          <button
+            onClick={handleFaqClick}
+            className="flex w-full items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary"
+          >
+            <HelpCircle className="h-4 w-4" />
+            FAQ's
+          </button>
         </div>
       )}
     </nav>

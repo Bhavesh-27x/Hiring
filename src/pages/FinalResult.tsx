@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Award, TrendingUp, AlertTriangle, XOctagon, RefreshCw, User } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useInterviewState } from "@/hooks/useInterviewState";
-import { calculateFinalDecision, type FinalDecision } from "@/lib/evaluation";
+import { calculateFinalDecision, type FinalDecision, type ResponseLevel } from "@/lib/evaluation";
 
 const decisionConfig: Record<FinalDecision, { color: string; bg: string; icon: typeof Award; label: string }> = {
   "Strong Hire": { color: "text-success", bg: "bg-success/10", icon: Award, label: "🎉 Strong Hire" },
@@ -40,9 +40,8 @@ const FinalResultPage = () => {
     { score: state.round2Score, total: state.round2Total },
     {
       score: state.round3Score,
-      maxScore: state.round3MaxScore,
-      keywordsFound: state.round3KeywordsFound,
-      keywordsMissed: state.round3KeywordsMissed,
+      responseLevel: (state.round3ResponseLevel || "weak") as ResponseLevel,
+      negativesDetected: state.round3NegativesDetected,
     }
   );
 

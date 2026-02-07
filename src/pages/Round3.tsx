@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, AlertCircle, Send } from "lucide-react";
+import { Lock, AlertCircle, Send, Shuffle, Info } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ProgressBar from "@/components/ProgressBar";
 import { useInterviewState } from "@/hooks/useInterviewState";
-import { SCENARIO_QUESTIONS } from "@/lib/questions";
+import {
+  getSessionScenarioQuestions,
+  getScenarioQuestionsByIds,
+  type ScenarioQuestion,
+} from "@/lib/questions";
 import { evaluateScenarios } from "@/lib/evaluation";
 
 const Round3 = () => {
@@ -17,23 +21,41 @@ const Round3 = () => {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(state.round3Passed || false);
 
+  // Load or generate session questions
+  const [sessionQuestions] = useState<ScenarioQuestion[]>(() => {
+    if (state.selectedScenarioQuestionIds.length > 0) {
+      return getScenarioQuestionsByIds(state.selectedScenarioQuestionIds);
+    }
+    return [];
+  });
+
+  const [questions, setQuestions] = useState<ScenarioQuestion[]>(sessionQuestions);
+
   const handleUnlock = () => {
     if (credentialInput.trim() === state.round3Credential) {
       setUnlocked(true);
       setCredentialError(false);
+
+      // Select dynamic questions if not already selected
+      if (state.selectedScenarioQuestionIds.length === 0) {
+        const selected = getSessionScenarioQuestions(3);
+        const ids = selected.map((q) => q.id);
+        update({ selectedScenarioQuestionIds: ids });
+        setQuestions(selected);
+      }
     } else {
       setCredentialError(true);
     }
   };
 
   const handleSubmit = () => {
-    const evalResult = evaluateScenarios(SCENARIO_QUESTIONS, answers);
+    const evalResult = evaluateScenarios(questions, answers);
     update({
       round3Passed: true,
       round3Score: evalResult.score,
       round3MaxScore: evalResult.maxScore,
-      round3KeywordsFound: evalResult.keywordsFound,
-      round3KeywordsMissed: evalResult.keywordsMissed,
+      round3ResponseLevel: evalResult.responseLevel,
+      round3NegativesDetected: evalResult.negativesDetected,
       completed: true,
     });
     setSubmitted(true);
@@ -63,7 +85,7 @@ const Round3 = () => {
     );
   }
 
-  const allAnswered = SCENARIO_QUESTIONS.every((q) => (answers[q.id] || "").trim().length > 10);
+  const allAnswered = questions.every((q) => (answers[q.id] || "").trim().length > 10);
 
   return (
     <div className="min-h-screen bg-background">
@@ -75,7 +97,7 @@ const Round3 = () => {
           <div className="rubix-badge-active mb-3">Round 3</div>
           <h1 className="font-display text-3xl font-bold text-foreground">Problem Solving</h1>
           <p className="mt-2 text-muted-foreground">
-            Answer the scenario-based questions below. Be detailed — keywords matter.
+            Answer the scenario-based questions below. Be detailed — your intent and approach matter.
           </p>
         </div>
 
@@ -112,7 +134,7 @@ const Round3 = () => {
             </div>
           </div>
         ) : submitted ? (
-          <div className="mx-auto max-w-md text-center animate-scale-up">
+          <div className="mx-auto max-w-md space-y-4 text-center animate-scale-up">
             <div className="rubix-card p-10">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
                 <Send className="h-8 w-8 text-success" />
@@ -120,10 +142,21 @@ const Round3 = () => {
               <h3 className="mb-2 font-display text-xl font-bold text-foreground">Responses Submitted!</h3>
               <p className="text-sm text-muted-foreground">Analyzing your answers and generating your final decision...</p>
             </div>
+            {/* Transparent evaluation feedback */}
+            <div className="flex items-start gap-2 rounded-lg bg-accent/5 border border-accent/10 px-4 py-3 text-xs text-muted-foreground text-left">
+              <Info className="h-3.5 w-3.5 mt-0.5 shrink-0 text-accent" />
+              Your response was evaluated based on collaboration, communication, and problem-solving intent.
+            </div>
           </div>
         ) : (
           <div className="mx-auto max-w-3xl space-y-6">
-            {SCENARIO_QUESTIONS.map((q, idx) => (
+            {/* Dynamic generation note */}
+            <div className="flex items-center gap-2 rounded-lg bg-accent/5 border border-accent/10 px-4 py-2.5 text-xs text-muted-foreground">
+              <Shuffle className="h-3.5 w-3.5 text-accent" />
+              Each interview is dynamically generated to ensure fairness.
+            </div>
+
+            {questions.map((q, idx) => (
               <div key={q.id} className="rubix-card p-6 animate-slide-up" style={{ animationDelay: `${idx * 80}ms` }}>
                 <div className="mb-4 flex items-start gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning/10 text-xs font-bold text-warning">
